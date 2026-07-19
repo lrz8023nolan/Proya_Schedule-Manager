@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日程管理 - Schedule Manager</title>
+<style>
+/* ===== CSS Variables & Reset ===== */
+:root {
+  --primary: #7C3AED;
+  --primary-light: #EDE9FE;
+  --primary-dark: #5B21B6;
+  --bg: #F5F3F8;
+  --surface: #FFFFFF;
+  --surface-hover: #F9F7FC;
+  --border: #E8E4EF;
+  --text: #1E1B2E;
+  --text-secondary: #6B647A;
+  --text-muted: #A39DB5;
+  --danger: #EF4444;
+  --danger-light: #FEE2E2;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-xs: 6px;
+  --shadow-sm: 0 1px 3px rgba(30, 27, 46, 0.06);
+  --shadow: 0 4px 16px rgba(30, 27, 46, 0.08);
+  --shadow-lg: 0 12px 40px rgba(30, 27, 46, 0.12);
+  --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  font-size: inherit;
+  color: inherit;
+}
+
+input, textarea, select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+/* ===== Layout ===== */
+.app-container {
+  display: flex;
+  height: 100vh;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* ===== Sidebar ===== */
+.sidebar {
+  width: 280px;
+  min-width: 280px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 20px;
+  gap: 24px;
+  overflow-y: auto;
+}
+
+.sidebar-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: -0.3px;
+}
+
+.sidebar-logo .logo-icon {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--primary), #A78BFA);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 18px;
+}
+
+.btn-add {
+  width: 100%;
+  padding: 12px 20px;
+  background: linear-gradient(135deg, var(--primary), #8B5CF6);
+  color: white;
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: var(--transition);
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.3);
+}
+
+.btn-add:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.4);
+}
+
+.btn-add:active {
+  transform: translateY(0);
+}
+
+/* Mini Calendar */
+.mini-calendar {
+  background: var(--bg);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.mini-cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.mini-cal-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.mini-cal-nav {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  color: var(--text-secondary);
+  transition: var(--transition);
+}
+
+.mini-cal-nav:hover {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.mini-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.mini-cal-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.mini-cal-day {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition: var(--transition);
+  color: var(--text);
+}
+
+.mini-cal-day:hover {
+  background: var(--primary-light);
+}
+
+.mini-cal-day.other-month { color: var(--text-muted); }
+.mini-cal-day.today {
+  background: var(--primary);
+  color: white;
+  font-weight: 600;
+}
+.mini-cal-day.selected {
+  background: var(--primary-light);
+  color: var(--primary);
+  font-weight: 600;
+}
+.mini-cal-day.today.selected {
+  background: var(--primary);
+  color: white;
+}
+
+/* Category Filter */
+.sidebar-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.category-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.category-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+  font-size: 13px;
+}
+
+.category-item:hover {
+  background: var(--bg);
+}
+
+.category-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.category-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--bg);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+/* Upcoming Events */
+.upcoming-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.upcoming-item {
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+  border-left: 3px solid transparent;
+}
+
+.upcoming-item:hover {
+  background: var(--primary-light);
+  border-left-color: var(--primary);
+}
+
+.upcoming-item-title {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.upcoming-item-time {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* ===== Main Content ===== */
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Header */
+.calendar-header {
+  padding: 24px 32px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.btn-today {
+  padding: 8px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  transition: var(--transition);
+}
+
+.btn-today:hover {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.btn-add-header {
+  padding: 8px 18px;
+  background: var(--primary);
+  color: white;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  transition: var(--transition);
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.25);
+}
+
+.btn-add-header:hover {
+  background: var(--primary-dark);
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+  transform: translateY(-1px);
+}
+
+.btn-add-header:active {
+  transform: translateY(0);
+}
+
+.nav-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.btn-nav {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  transition: var(--transition);
+}
+
+.btn-nav:hover {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.current-date-display {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.3px;
+  margin-left: 8px;
+}
+
+/* View Switcher */
+.view-switcher {
+  display: flex;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  gap: 2px;
+}
+
+.view-btn {
+  padding: 7px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: var(--transition);
+}
+
+.view-btn.active {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.view-btn:hover:not(.active) {
+  color: var(--text);
+}
+
+/* Search */
+.search-wrapper {
+  position: relative;
+  margin-left: 12px;
+}
+
+.search-input {
+  padding: 8px 14px 8px 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  width: 200px;
+  background: var(--surface);
+  transition: var(--transition);
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+}
+
+.search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+/* Calendar Grid */
+.calendar-body {
+  flex: 1;
+  padding: 0 32px 24px;
+  overflow-y: auto;
+}
+
+/* Month View */
+.month-grid {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.weekday-header {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  padding: 8px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
+}
+
+.weekday-header .weekend {
+  color: #EF4444;
+}
+
+.month-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: repeat(6, 1fr);
+  flex: 1;
+  gap: 2px;
+}
+
+.day-cell {
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 6px;
+  cursor: pointer;
+  transition: var(--transition);
+  border: 2px solid transparent;
+  min-height: 90px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.day-cell:hover {
+  border-color: var(--primary-light);
+  background: var(--surface-hover);
+}
+
+.day-cell.other-month {
+  background: transparent;
+  opacity: 0.5;
+}
+
+.day-cell.today {
+  border-color: var(--primary);
+}
+
+.day-cell.selected {
+  background: var(--primary-light);
+  border-color: var(--primary);
+}
+
+.day-number {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.day-cell.today .day-number {
+  background: var(--primary);
+  color: white;
+}
+
+.day-events {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  flex: 1;
+}
+
+.day-event {
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: white;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.day-event:hover {
+  filter: brightness(1.1);
+  transform: translateX(2px);
+}
+
+.day-more {
+  font-size: 11px;
+  color: var(--text-secondary);
+  padding: 2px 6px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.day-more:hover {
+  background: var(--bg);
+}
+
+/* Week/Day View */
+.time-grid {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.time-grid-header {
+  display: grid;
+  grid-template-columns: 60px repeat(7, 1fr);
+  border-bottom: 1px solid var(--border);
+}
+
+.time-grid-header.one-day {
+  grid-template-columns: 60px 1fr;
+}
+
+.time-slot-header {
+  padding: 10px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  border-right: 1px solid var(--border);
+}
+
+.time-slot-header:last-child { border-right: none; }
+.time-slot-header.today { color: var(--primary); }
+.time-slot-header .day-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.time-slot-header.today .day-num {
+  background: var(--primary);
+  color: white;
+}
+
+.time-grid-body {
+  display: grid;
+  grid-template-columns: 60px repeat(7, 1fr);
+  overflow-y: auto;
+  position: relative;
+  min-height: 600px;
+}
+
+.time-grid-body.one-day {
+  grid-template-columns: 60px 1fr;
+}
+
+.time-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 8px 8px 8px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  height: 48px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+
+.time-column {
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+
+.time-column:last-child { border-right: none; }
+
+.time-column.today {
+  background: rgba(124, 58, 237, 0.02);
+}
+
+.time-event {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: white;
+  font-weight: 500;
+  overflow: hidden;
+  cursor: pointer;
+  z-index: 2;
+  transition: var(--transition);
+}
+
+.time-event:hover {
+  filter: brightness(1.1);
+  z-index: 3;
+  box-shadow: var(--shadow);
+}
+
+.time-event .event-time {
+  font-size: 10px;
+  opacity: 0.9;
+}
+
+/* ===== Modal ===== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(30, 27, 46, 0.5);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal {
+  background: var(--surface);
+  border-radius: var(--radius);
+  width: 480px;
+  max-width: 90vw;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  animation: slideUp 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes slideUp {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.btn-close {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  transition: var(--transition);
+}
+
+.btn-close:hover {
+  background: var(--danger-light);
+  color: var(--danger);
+}
+
+.modal-body {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.form-input, .form-textarea, .form-select {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition: var(--transition);
+  background: var(--surface);
+}
+
+.form-input:focus, .form-textarea:focus, .form-select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+}
+
+.form-textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.form-row {
+  display: flex;
+  gap: 12px;
+}
+
+.form-row > * { flex: 1; }
+
+.form-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.form-check input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+}
+
+.color-picker {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.color-option {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 3px solid transparent;
+  transition: var(--transition);
+}
+
+.color-option:hover {
+  transform: scale(1.15);
+}
+
+.color-option.selected {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px white, 0 0 0 4px currentColor;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+}
+
+.btn {
+  padding: 10px 22px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  transition: var(--transition);
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: var(--primary-dark);
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.3);
+}
+
+.btn-secondary {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.btn-secondary:hover {
+  background: var(--border);
+}
+
+.btn-danger {
+  color: var(--danger);
+  font-size: 13px;
+  padding: 6px 12px;
+}
+
+.btn-danger:hover {
+  background: var(--danger-light);
+  border-radius: var(--radius-xs);
+}
+
+/* ===== Empty State ===== */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  color: var(--text-muted);
+  text-align: center;
+  gap: 8px;
+}
+
+.empty-state-icon {
+  font-size: 48px;
+  opacity: 0.5;
+  margin-bottom: 8px;
+}
+
+/* ===== Toast ===== */
+.toast-container {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toast {
+  padding: 12px 20px;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  font-size: 13px;
+  font-weight: 500;
+  animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.5s;
+  border-left: 4px solid var(--success);
+}
+
+.toast.error { border-left-color: var(--danger); }
+
+@keyframes slideIn {
+  from { transform: translateX(100px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* ===== Floating Action Button ===== */
+.fab {
+  position: fixed;
+  bottom: 32px;
+  right: 32px;
+  width: 56px;
+  height: 56px;
+  background: linear-gradient(135deg, var(--primary), #8B5CF6);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  box-shadow: 0 4px 20px rgba(124, 58, 237, 0.4);
+  z-index: 500;
+  transition: var(--transition);
+  cursor: pointer;
+}
+
+.fab:hover {
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0 8px 30px rgba(124, 58, 237, 0.5);
+}
+
+.fab:active {
+  transform: translateY(0) scale(0.97);
+}
+
+@media (min-width: 901px) {
+  .fab { display: none; }
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .btn-add-header { display: none; }
+  .calendar-header { padding: 16px; flex-wrap: wrap; gap: 12px; }
+  .header-left { flex-wrap: wrap; }
+  .calendar-body { padding: 0 12px 16px; }
+  .search-input { width: 140px; }
+  .current-date-display { font-size: 18px; }
+  .day-cell { min-height: 60px; padding: 4px; }
+  .day-event { font-size: 10px; padding: 2px 5px; }
+}
+
+@media (max-width: 600px) {
+  .view-switcher { display: none; }
+  .btn-today { padding: 6px 12px; font-size: 12px; }
+  .modal { width: 95vw; }
+}
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">📅</div>
+      <span>日程管理</span>
+    </div>
+
+    <button class="btn-add" onclick="openEventModal()">
+      <span>+</span> 新建日程
+    </button>
+
+    <div class="mini-calendar" id="miniCalendar"></div>
+
+    <div>
+      <div class="sidebar-section-title">分类筛选</div>
+      <div class="category-list" id="categoryFilter"></div>
+    </div>
+
+    <div>
+      <div class="sidebar-section-title">即将到来</div>
+      <div class="upcoming-list" id="upcomingEvents"></div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <header class="calendar-header">
+      <div class="header-left">
+        <button class="btn-today" onclick="goToToday()">今天</button>
+        <div class="nav-buttons">
+          <button class="btn-nav" onclick="navigate(-1)" title="上一个">◀</button>
+          <button class="btn-nav" onclick="navigate(1)" title="下一个">▶</button>
+        </div>
+        <span class="current-date-display" id="currentDateDisplay"></span>
+        <div class="search-wrapper">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="search-input" placeholder="搜索日程..." id="searchInput" oninput="renderCalendar()">
+        </div>
+      </div>
+      <div class="view-switcher">
+        <button class="view-btn active" onclick="switchView('month')" id="btnMonth">月</button>
+        <button class="view-btn" onclick="switchView('week')" id="btnWeek">周</button>
+        <button class="view-btn" onclick="switchView('day')" id="btnDay">日</button>
+      </div>
+      <button class="btn-add-header" onclick="openEventModal()" title="新建日程">+ 新建</button>
+    </header>
+    <div class="calendar-body" id="calendarBody"></div>
+  </main>
+</div>
+
+<!-- Event Modal -->
+<div class="modal-overlay" id="eventModal" style="display:none">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">新建日程</span>
+      <button class="btn-close" onclick="closeEventModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">标题 *</label>
+        <input type="text" class="form-input" id="eventTitle" placeholder="输入日程标题">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">开始日期</label>
+          <input type="date" class="form-input" id="eventStartDate">
+        </div>
+        <div class="form-group">
+          <label class="form-label">开始时间</label>
+          <input type="time" class="form-input" id="eventStartTime">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">结束日期</label>
+          <input type="date" class="form-input" id="eventEndDate">
+        </div>
+        <div class="form-group">
+          <label class="form-label">结束时间</label>
+          <input type="time" class="form-input" id="eventEndTime">
+        </div>
+      </div>
+      <div class="form-check">
+        <input type="checkbox" id="eventAllDay" onchange="toggleAllDay()">
+        <label for="eventAllDay">全天事件</label>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">分类</label>
+          <select class="form-select" id="eventCategory">
+            <option value="工作">💼 工作</option>
+            <option value="个人">👤 个人</option>
+            <option value="会议">🤝 会议</option>
+            <option value="学习">📚 学习</option>
+            <option value="生活">🏠 生活</option>
+            <option value="其他">📌 其他</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">颜色</label>
+          <div class="color-picker" id="colorPicker"></div>
+          <input type="hidden" id="eventColor" value="#7C3AED">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">描述</label>
+        <textarea class="form-textarea" id="eventDesc" placeholder="添加描述（可选）"></textarea>
+      </div>
+      <div class="form-group" id="deleteBtnGroup" style="display:none">
+        <button class="btn-danger" id="btnDeleteEvent">🗑 删除此日程</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeEventModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveEvent()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Floating Action Button (mobile) -->
+<button class="fab" id="fabBtn" title="新建日程">+</button>
+
+<script>
+// ===== Data Layer =====
+const STORAGE_KEY = 'schedule_manager_events';
+const CATEGORY_COLORS = {
+  '工作': '#7C3AED',
+  '个人': '#10B981',
+  '会议': '#F59E0B',
+  '学习': '#3B82F6',
+  '生活': '#EC4899',
+  '其他': '#6B7280'
+};
+
+let events = [];
+let currentDate = new Date();
+let currentView = 'month';
+let selectedDate = new Date();
+let editingEventId = null;
+let activeCategoryFilter = null;
+
+function loadEvents() {
+  try {
+    const data = localStorage.getItem(STORAGE_KEY);
+    events = data ? JSON.parse(data) : [];
+  } catch(e) {
+    events = [];
+  }
+}
+
+function saveEvents() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+}
+
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).substr(2);
+}
+
+// ===== Helper Functions =====
+function formatDate(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function parseDate(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function isSameDay(d1, d2) {
+  return d1.getFullYear() === d2.getFullYear() &&
+         d1.getMonth() === d2.getMonth() &&
+         d1.getDate() === d2.getDate();
+}
+
+function getMonthDays(year, month) {
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const startOffset = firstDay.getDay();
+  const days = [];
+  // Previous month
+  const prevMonth = new Date(year, month, 0);
+  for (let i = startOffset - 1; i >= 0; i--) {
+    days.push({
+      date: new Date(year, month - 1, prevMonth.getDate() - i),
+      isOtherMonth: true
+    });
+  }
+  // Current month
+  for (let i = 1; i <= lastDay.getDate(); i++) {
+    days.push({
+      date: new Date(year, month, i),
+      isOtherMonth: false
+    });
+  }
+  // Next month
+  const remaining = 42 - days.length;
+  for (let i = 1; i <= remaining; i++) {
+    days.push({
+      date: new Date(year, month + 1, i),
+      isOtherMonth: true
+    });
+  }
+  return days;
+}
+
+function getWeekDays(date) {
+  const start = new Date(date);
+  start.setDate(start.getDate() - start.getDay());
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start);
+    d.setDate(d.getDate() + i);
+    days.push(d);
+  }
+  return days;
+}
+
+function getEventsForDate(date) {
+  const dateStr = formatDate(date);
+  let filtered = events.filter(e => {
+    const start = e.startDate;
+    const end = e.endDate || e.startDate;
+    return dateStr >= start && dateStr <= end;
+  });
+  if (activeCategoryFilter) {
+    filtered = filtered.filter(e => e.category === activeCategoryFilter);
+  }
+  const searchTerm = document.getElementById('searchInput')?.value?.trim().toLowerCase();
+  if (searchTerm) {
+    filtered = filtered.filter(e =>
+      e.title.toLowerCase().includes(searchTerm) ||
+      (e.desc || '').toLowerCase().includes(searchTerm)
+    );
+  }
+  return filtered.sort((a, b) => {
+    if (a.allDay && !b.allDay) return -1;
+    if (!a.allDay && b.allDay) return 1;
+    return (a.startTime || '').localeCompare(b.startTime || '');
+  });
+}
+
+function getCategoryColor(category) {
+  return CATEGORY_COLORS[category] || '#6B7280';
+}
+
+function getUpcomingEvents(limit = 5) {
+  const today = formatDate(new Date());
+  return events
+    .filter(e => e.startDate >= today)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate) || (a.startTime || '').localeCompare(b.startTime || ''))
+    .slice(0, limit);
+}
+
+// ===== Toast =====
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+// ===== Navigation =====
+function navigate(direction) {
+  if (currentView === 'month') {
+    currentDate.setMonth(currentDate.getMonth() + direction);
+  } else if (currentView === 'week') {
+    currentDate.setDate(currentDate.getDate() + direction * 7);
+  } else {
+    currentDate.setDate(currentDate.getDate() + direction);
+  }
+  currentDate = new Date(currentDate);
+  renderAll();
+}
+
+function goToToday() {
+  currentDate = new Date();
+  selectedDate = new Date();
+  renderAll();
+}
+
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn' + view.charAt(0).toUpperCase() + view.slice(1)).classList.add('active');
+  renderAll();
+}
+
+// ===== Render =====
+function renderAll() {
+  renderMiniCalendar();
+  renderCalendar();
+  renderCategoryFilter();
+  renderUpcomingEvents();
+  updateHeader();
+}
+
+function updateHeader() {
+  const display = document.getElementById('currentDateDisplay');
+  if (currentView === 'month') {
+    display.textContent = `${currentDate.getFullYear()}年 ${currentDate.getMonth() + 1}月`;
+  } else if (currentView === 'week') {
+    const weekDays = getWeekDays(currentDate);
+    const first = weekDays[0];
+    const last = weekDays[6];
+    display.textContent = `${first.getMonth() + 1}月${first.getDate()}日 - ${last.getMonth() + 1}月${last.getDate()}日  ${currentDate.getFullYear()}`;
+  } else {
+    display.textContent = `${currentDate.getFullYear()}年 ${currentDate.getMonth() + 1}月${currentDate.getDate()}日`;
+  }
+}
+
+// ===== Mini Calendar =====
+let miniCalDate = new Date();
+
+function renderMiniCalendar() {
+  const container = document.getElementById('miniCalendar');
+  const year = miniCalDate.getFullYear();
+  const month = miniCalDate.getMonth();
+
+  const monthNames = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  const weekdayNames = ['日','一','二','三','四','五','六'];
+
+  let html = `
+    <div class="mini-cal-header">
+      <button class="mini-cal-nav" onclick="event.stopPropagation();navigateMiniCal(-1)">◀</button>
+      <span class="mini-cal-title">${year}年 ${monthNames[month]}</span>
+      <button class="mini-cal-nav" onclick="event.stopPropagation();navigateMiniCal(1)">▶</button>
+    </div>
+    <div class="mini-cal-weekdays">
+      ${weekdayNames.map(d => `<span>${d}</span>`).join('')}
+    </div>
+    <div class="mini-cal-days">
+  `;
+
+  const today = new Date();
+  const days = getMonthDays(year, month);
+  days.forEach(day => {
+    let cls = 'mini-cal-day';
+    if (day.isOtherMonth) cls += ' other-month';
+    if (isSameDay(day.date, today)) cls += ' today';
+    if (isSameDay(day.date, selectedDate)) cls += ' selected';
+    const hasEvents = getEventsForDate(day.date).length > 0;
+    html += `<div class="${cls}" onclick="event.stopPropagation();selectMiniDate('${formatDate(day.date)}')" ${hasEvents ? 'style="font-weight:700"' : ''}>${day.date.getDate()}</div>`;
+  });
+
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function navigateMiniCal(direction) {
+  miniCalDate.setMonth(miniCalDate.getMonth() + direction);
+  miniCalDate = new Date(miniCalDate);
+  renderMiniCalendar();
+}
+
+function selectMiniDate(dateStr) {
+  selectedDate = parseDate(dateStr);
+  currentDate = new Date(selectedDate);
+  currentView = 'day';
+  switchView('day');
+  renderAll();
+}
+
+// ===== Calendar Rendering =====
+function renderCalendar() {
+  const body = document.getElementById('calendarBody');
+  if (currentView === 'month') renderMonthView(body);
+  else if (currentView === 'week') renderWeekView(body);
+  else renderDayView(body);
+}
+
+function renderMonthView(container) {
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth();
+  const today = new Date();
+  const weekdayNames = ['日','一','二','三','四','五','六'];
+  const days = getMonthDays(year, month);
+
+  let html = '<div class="month-grid">';
+  html += '<div class="weekday-header">';
+  weekdayNames.forEach((name, i) => {
+    html += `<span class="${i === 0 || i === 6 ? 'weekend' : ''}">${name}</span>`;
+  });
+  html += '</div>';
+  html += '<div class="month-days">';
+
+  days.forEach(day => {
+    let cls = 'day-cell';
+    if (day.isOtherMonth) cls += ' other-month';
+    if (isSameDay(day.date, today)) cls += ' today';
+    if (isSameDay(day.date, selectedDate)) cls += ' selected';
+
+    const dayEvents = getEventsForDate(day.date);
+    const maxShow = 3;
+    const visibleEvents = dayEvents.slice(0, maxShow);
+    const moreCount = dayEvents.length - maxShow;
+
+    html += `<div class="${cls}" onclick="openDayView('${formatDate(day.date)}')">`;
+    html += `<div class="day-number">${day.date.getDate()}</div>`;
+    html += '<div class="day-events">';
+    visibleEvents.forEach(ev => {
+      const color = ev.color || getCategoryColor(ev.category);
+      const timeStr = ev.allDay ? '全天' : (ev.startTime || '');
+      html += `<div class="day-event" style="background:${color}" onclick="event.stopPropagation();openEventModal('${ev.id}')" title="${ev.title}">
+        ${timeStr ? timeStr + ' ' : ''}${ev.title}
+      </div>`;
+    });
+    if (moreCount > 0) {
+      html += `<div class="day-more" onclick="event.stopPropagation();openDayView('${formatDate(day.date)}')">+${moreCount} 更多</div>`;
+    }
+    html += '</div></div>';
+  });
+
+  html += '</div></div>';
+  container.innerHTML = html;
+}
+
+function renderWeekView(container) {
+  const today = new Date();
+  const weekDays = getWeekDays(currentDate);
+  const hours = Array.from({length: 13}, (_, i) => i + 7); // 7:00 - 19:00
+  const weekdayNames = ['周日','周一','周二','周三','周四','周五','周六'];
+
+  let html = '<div class="time-grid">';
+  html += '<div class="time-grid-header">';
+  html += '<div class="time-slot-header"></div>';
+  weekDays.forEach(d => {
+    const isToday = isSameDay(d, today);
+    html += `<div class="time-slot-header${isToday ? ' today' : ''}">
+      <div style="font-size:10px;color:var(--text-muted)">${weekdayNames[d.getDay()]}</div>
+      <div class="day-num" ${isToday ? '' : ''}>${d.getDate()}</div>
+    </div>`;
+  });
+  html += '</div>';
+
+  html += '<div class="time-grid-body" style="position:relative">';
+  hours.forEach(h => {
+    html += `<div class="time-label">${String(h).padStart(2,'0')}:00</div>`;
+    weekDays.forEach(d => {
+      const isToday = isSameDay(d, today);
+      html += `<div class="time-column${isToday ? ' today' : ''}" style="height:48px"></div>`;
+    });
+  });
+
+  // Render events
+  weekDays.forEach((d, colIndex) => {
+    const dateStr = formatDate(d);
+    const dayEvents = getEventsForDate(d).filter(e => !e.allDay && e.startTime);
+    dayEvents.forEach(ev => {
+      const startH = parseInt(ev.startTime.split(':')[0]);
+      const startM = parseInt(ev.startTime.split(':')[1]);
+      const endH = ev.endTime ? parseInt(ev.endTime.split(':')[0]) : startH + 1;
+      const endM = ev.endTime ? parseInt(ev.endTime.split(':')[1]) : 0;
+
+      const topOffset = (startH - 7) * 48 + (startM / 60) * 48;
+      const height = Math.max(((endH - startH) * 48 + ((endM - startM) / 60) * 48), 20);
+
+      const color = ev.color || getCategoryColor(ev.category);
+      html += `<div class="time-event" style="top:${topOffset}px;left:${60 + colIndex * (100/7)}%;width:${100/7}%;height:${height}px;background:${color}" onclick="openEventModal('${ev.id}')">
+        <div class="event-time">${ev.startTime}-${ev.endTime || ''}</div>
+        <div>${ev.title}</div>
+      </div>`;
+    });
+  });
+
+  html += '</div></div>';
+  container.innerHTML = html;
+}
+
+function renderDayView(container) {
+  const today = new Date();
+  const d = currentDate;
+  const dateStr = formatDate(d);
+  const hours = Array.from({length: 13}, (_, i) => i + 7);
+  const isToday = isSameDay(d, today);
+
+  let html = '<div class="time-grid">';
+  html += '<div class="time-grid-header one-day">';
+  html += '<div class="time-slot-header"></div>';
+  html += `<div class="time-slot-header${isToday ? ' today' : ''}">
+    <div style="font-size:10px;color:var(--text-muted)">周${['日','一','二','三','四','五','六'][d.getDay()]}</div>
+    <div class="day-num">${d.getDate()}</div>
+  </div>`;
+  html += '</div>';
+
+  // All day events
+  const allDayEvents = getEventsForDate(d).filter(e => e.allDay);
+  if (allDayEvents.length > 0) {
+    html += '<div style="padding:4px 8px 4px 64px;display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--border)">';
+    allDayEvents.forEach(ev => {
+      const color = ev.color || getCategoryColor(ev.category);
+      html += `<span style="font-size:11px;padding:2px 8px;background:${color};color:white;border-radius:4px;cursor:pointer" onclick="openEventModal('${ev.id}')">${ev.title}</span>`;
+    });
+    html += '</div>';
+  }
+
+  html += '<div class="time-grid-body one-day" style="position:relative">';
+  hours.forEach(h => {
+    html += `<div class="time-label">${String(h).padStart(2,'0')}:00</div>`;
+    html += `<div class="time-column${isToday ? ' today' : ''}" style="height:48px"></div>`;
+  });
+
+  // Render timed events
+  const timedEvents = getEventsForDate(d).filter(e => !e.allDay && e.startTime);
+  timedEvents.forEach(ev => {
+    const startH = parseInt(ev.startTime.split(':')[0]);
+    const startM = parseInt(ev.startTime.split(':')[1]);
+    const endH = ev.endTime ? parseInt(ev.endTime.split(':')[0]) : startH + 1;
+    const endM = ev.endTime ? parseInt(ev.endTime.split(':')[1]) : 0;
+
+    const topOffset = (startH - 7) * 48 + (startM / 60) * 48;
+    const height = Math.max(((endH - startH) * 48 + ((endM - startM) / 60) * 48), 20);
+
+    const color = ev.color || getCategoryColor(ev.category);
+    html += `<div class="time-event" style="top:${topOffset}px;left:64px;right:4px;height:${height}px;background:${color}" onclick="openEventModal('${ev.id}')">
+      <div class="event-time">${ev.startTime}-${ev.endTime || ''}</div>
+      <div>${ev.title}</div>
+    </div>`;
+  });
+
+  html += '</div></div>';
+  container.innerHTML = html;
+}
+
+function openDayView(dateStr) {
+  selectedDate = parseDate(dateStr);
+  currentDate = new Date(selectedDate);
+  currentView = 'day';
+  switchView('day');
+}
+
+// ===== Category Filter =====
+function renderCategoryFilter() {
+  const container = document.getElementById('categoryFilter');
+  const categories = Object.keys(CATEGORY_COLORS);
+
+  let html = `<div class="category-item ${!activeCategoryFilter ? '' : ''}" onclick="filterCategory(null)" style="${!activeCategoryFilter ? 'background:var(--primary-light);font-weight:600' : ''}">
+    <span class="category-dot" style="background:#6B7280"></span>
+    <span>全部</span>
+    <span class="category-count">${events.length}</span>
+  </div>`;
+
+  categories.forEach(cat => {
+    const count = events.filter(e => e.category === cat).length;
+    const isActive = activeCategoryFilter === cat;
+    html += `<div class="category-item" onclick="filterCategory('${cat}')" style="${isActive ? 'background:var(--primary-light);font-weight:600' : ''}">
+      <span class="category-dot" style="background:${CATEGORY_COLORS[cat]}"></span>
+      <span>${cat}</span>
+      <span class="category-count">${count}</span>
+    </div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+function filterCategory(category) {
+  activeCategoryFilter = category;
+  renderAll();
+}
+
+// ===== Upcoming Events =====
+function renderUpcomingEvents() {
+  const container = document.getElementById('upcomingEvents');
+  const upcoming = getUpcomingEvents(5);
+
+  if (upcoming.length === 0) {
+    container.innerHTML = '<div style="font-size:13px;color:var(--text-muted);padding:8px">暂无即将到来的日程</div>';
+    return;
+  }
+
+  container.innerHTML = upcoming.map(ev => {
+    const d = parseDate(ev.startDate);
+    const dateLabel = isSameDay(d, new Date()) ? '今天' :
+      isSameDay(d, new Date(Date.now() + 86400000)) ? '明天' :
+      `${d.getMonth() + 1}/${d.getDate()}`;
+    const color = ev.color || getCategoryColor(ev.category);
+    return `<div class="upcoming-item" style="border-left-color:${color}" onclick="openEventModal('${ev.id}')">
+      <div class="upcoming-item-title">${ev.title}</div>
+      <div class="upcoming-item-time">${dateLabel} ${ev.allDay ? '全天' : (ev.startTime || '')}</div>
+    </div>`;
+  }).join('');
+}
+
+// ===== Event Modal =====
+function openEventModal(eventId, presetDate) {
+  editingEventId = eventId || null;
+  const modal = document.getElementById('eventModal');
+  const title = document.getElementById('modalTitle');
+  const deleteBtn = document.getElementById('deleteBtnGroup');
+
+  if (eventId) {
+    const ev = events.find(e => e.id === eventId);
+    if (!ev) return;
+    title.textContent = '编辑日程';
+    deleteBtn.style.display = 'block';
+    document.getElementById('eventTitle').value = ev.title;
+    document.getElementById('eventStartDate').value = ev.startDate;
+    document.getElementById('eventStartTime').value = ev.startTime || '';
+    document.getElementById('eventEndDate').value = ev.endDate || ev.startDate;
+    document.getElementById('eventEndTime').value = ev.endTime || '';
+    document.getElementById('eventAllDay').checked = ev.allDay || false;
+    document.getElementById('eventCategory').value = ev.category;
+    document.getElementById('eventDesc').value = ev.desc || '';
+    setSelectedColor(ev.color || getCategoryColor(ev.category));
+    toggleAllDay();
+  } else {
+    title.textContent = '新建日程';
+    deleteBtn.style.display = 'none';
+    const dateStr = presetDate || formatDate(selectedDate);
+    document.getElementById('eventTitle').value = '';
+    document.getElementById('eventStartDate').value = dateStr;
+    document.getElementById('eventStartTime').value = '';
+    document.getElementById('eventEndDate').value = dateStr;
+    document.getElementById('eventEndTime').value = '';
+    document.getElementById('eventAllDay').checked = false;
+    document.getElementById('eventCategory').value = '工作';
+    document.getElementById('eventDesc').value = '';
+    setSelectedColor(CATEGORY_COLORS['工作']);
+    toggleAllDay();
+  }
+
+  modal.style.display = 'flex';
+}
+
+function closeEventModal() {
+  document.getElementById('eventModal').style.display = 'none';
+  editingEventId = null;
+}
+
+function toggleAllDay() {
+  const allDay = document.getElementById('eventAllDay').checked;
+  document.getElementById('eventStartTime').disabled = allDay;
+  document.getElementById('eventEndTime').disabled = allDay;
+  if (allDay) {
+    document.getElementById('eventStartTime').value = '';
+    document.getElementById('eventEndTime').value = '';
+  }
+}
+
+function setSelectedColor(color) {
+  document.getElementById('eventColor').value = color;
+  renderColorPicker(color);
+}
+
+function renderColorPicker(selectedColor) {
+  const colors = ['#7C3AED','#3B82F6','#10B981','#F59E0B','#EC4899','#EF4444','#8B5CF6','#06B6D4','#84CC16','#F97316','#6366F1','#14B8A6'];
+  const container = document.getElementById('colorPicker');
+  container.innerHTML = colors.map(c =>
+    `<div class="color-option ${c === selectedColor ? 'selected' : ''}" style="background:${c}" onclick="setSelectedColor('${c}')"></div>`
+  ).join('');
+}
+
+function saveEvent() {
+  const title = document.getElementById('eventTitle').value.trim();
+  if (!title) {
+    showToast('请输入日程标题', 'error');
+    return;
+  }
+
+  const startDate = document.getElementById('eventStartDate').value;
+  const endDate = document.getElementById('eventEndDate').value;
+
+  if (endDate < startDate) {
+    showToast('结束日期不能早于开始日期', 'error');
+    return;
+  }
+
+  const eventData = {
+    id: editingEventId || generateId(),
+    title,
+    startDate,
+    startTime: document.getElementById('eventStartTime').value || null,
+    endDate,
+    endTime: document.getElementById('eventEndTime').value || null,
+    allDay: document.getElementById('eventAllDay').checked,
+    category: document.getElementById('eventCategory').value,
+    color: document.getElementById('eventColor').value,
+    desc: document.getElementById('eventDesc').value.trim(),
+    createdAt: editingEventId ? (events.find(e => e.id === editingEventId)?.createdAt || new Date().toISOString()) : new Date().toISOString()
+  };
+
+  if (editingEventId) {
+    const idx = events.findIndex(e => e.id === editingEventId);
+    if (idx !== -1) events[idx] = eventData;
+    showToast('日程已更新');
+  } else {
+    events.push(eventData);
+    showToast('日程已创建');
+  }
+
+  saveEvents();
+  closeEventModal();
+  renderAll();
+}
+
+function deleteEvent() {
+  if (!editingEventId) return;
+  if (!confirm('确定要删除这个日程吗？此操作不可撤销。')) return;
+
+  events = events.filter(e => e.id !== editingEventId);
+  saveEvents();
+  closeEventModal();
+  showToast('日程已删除');
+  renderAll();
+}
+
+// ===== Global Event Handlers =====
+document.getElementById('eventModal').addEventListener('click', function(e) {
+  if (e.target === this) closeEventModal();
+});
+
+// Delete button - programmatic binding for reliability
+document.getElementById('btnDeleteEvent').addEventListener('click', function(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  if (!editingEventId) return;
+  if (!confirm('确定要删除这个日程吗？此操作不可撤销。')) return;
+  events = events.filter(e => e.id !== editingEventId);
+  saveEvents();
+  closeEventModal();
+  showToast('日程已删除');
+  renderAll();
+});
+
+// FAB button
+document.getElementById('fabBtn').addEventListener('click', function() {
+  openEventModal();
+});
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeEventModal();
+  if (e.ctrlKey || e.metaKey) {
+    if (e.key === 'n') {
+      e.preventDefault();
+      openEventModal();
+    }
+  }
+});
+
+// ===== Initialize =====
+function init() {
+  loadEvents();
+  selectedDate = new Date();
+  miniCalDate = new Date();
+  renderColorPicker(CATEGORY_COLORS['工作']);
+  renderAll();
+}
+
+init();
+console.log('📅 日程管理工具已就绪');
+console.log('💡 快捷键: Ctrl+N / Cmd+N 快速新建日程');
+</script>
+
+</body>
+</html>
